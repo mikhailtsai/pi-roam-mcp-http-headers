@@ -11,10 +11,9 @@ import {
 	sessionOf,
 	str,
 	Workspace,
-	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { Things, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { Things, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { Connection, Input, Listing, messages } from "./contract.ts";
 import { endpoint, type Header, resolved } from "./headers.ts";
@@ -36,6 +35,7 @@ function urlOf(input: Input): string {
 const Stored = headersPlugin.thingValue(Connection, "settings", {
 	version: 1,
 	schema: obj({
+		// Part of the saved credential binding, including v0.1.0 records. Access follows the live placement.
 		project: str(),
 		url: str(),
 		names: arr(str()),
@@ -76,20 +76,20 @@ export default defineFacet((host) => {
 			const current = stored.value;
 
 			async function check(revision: number, action: "edit" | "call", ctx: Context) {
-				const { project } = current.value;
-				if (!project) throw denied();
-				const home = project as WorkspaceId;
-				// Even a thing moved to another project cannot take its credentials there.
-				const original = await things.answerOf({ workspace: home, thing, callerKey: server }, ctx);
-				if (original?.depth !== 0) throw denied();
 				if (action === "edit") {
-					if (caller.kind !== "person" || caller.person !== (await things.owner({}, ctx)) || home !== workspace)
-						throw denied();
-				} else {
-					if (caller.kind !== "agent" || sessionOf(workspace) !== caller.session) throw denied();
-					const at = await things.answerOf({ workspace, thing: workspace, callerKey: server }, ctx);
-					if (at?.above?.[0] !== home) throw denied();
-				}
+					if (caller.kind !== "person" || caller.person !== (await things.owner({}, ctx))) throw denied();
+				} else if (caller.kind !== "agent" || sessionOf(workspace) !== caller.session) throw denied();
+
+				// Pi resolves inheritance, local disables and permissions for the actual caller on every request.
+				const grant = await things.answerOf({ workspace, thing, callerKey: callerKeyOf(caller) }, ctx);
+				if (!grant?.ticks.includes(action === "edit" ? "edit" : "use")) throw denied();
+				if (action === "edit" && grant.depth !== 0) throw denied();
+
+				// Only the server sees the complete ancestor list. Depth 1 is the immediate parent.
+				const here = await things.answerOf({ workspace, thing: workspace, callerKey: server }, ctx);
+				const home = grant.depth === 0 ? workspace : here?.above?.[grant.depth - 1];
+				if (!home || (await ctx.get(WorkspaceKindOf, { workspace: home })).kind.value !== Project.name)
+					throw denied();
 				if (current.value.revision !== revision) throw stale();
 				return current.value;
 			}

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0]
+
+- Allow sessions in nested projects to use inherited connections when Pi grants access.
+- Apply the current project scope after a move, including for previously saved connections. Owners can edit headers at the new location without re-entering them.
+- Review inherited access before upgrading. Child projects that previously saw tools but could not call them can now use them.
+
 ## [0.1.0]
 
 - Create project connections to MCP servers over HTTPS in Pi Roam Settings.

@@ -54,8 +54,8 @@ function Make({ blocked, onState }: MakeProps<MakeInput>) {
 				/>
 			</RowList>
 			<RowNote>
-				Use a trusted server. Project members can see this URL. After creating the connection, open it in this
-				project to add headers. Changing the URL requires a new connection.
+				Use a trusted server. Project members can see this URL. Subprojects can inherit access. Open the connection
+				after creating it to add headers. Changing the URL requires a new connection.
 			</RowNote>
 		</>
 	);
@@ -73,6 +73,10 @@ function Settings(props: Props) {
 				<ValueRow label="Saved headers" value={info.names.join(", ") || "None"} />
 				<ValueRow label="Tools" value={info.names.length ? String(info.tools.length) : "Not connected"} />
 			</RowList>
+			<RowNote>
+				Access follows the current project and its inheriting subprojects. Moving this connection changes who can
+				use the saved headers.
+			</RowNote>
 			{info.tools.length > 0 && (
 				<details>
 					<summary>Available tools</summary>

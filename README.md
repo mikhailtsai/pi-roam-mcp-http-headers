@@ -19,7 +19,7 @@ Tested with **Pi Roam 1.12.0**. This plugin uses the Pi Roam server, web UI and 
 
 3. Select **Look up**, review **MCP via HTTP Headers** and its requirements, then select **Install**.
 
-To pin the first release, append `@v0.1.0` to the source URL. The plugin ID is `mikhailtsai.mcp.headers`.
+The plugin ID is `mikhailtsai.mcp.headers`. If you pinned the original release at `@v0.1.0`, that version only supports direct sessions in the original project.
 
 ## Connect a project
 
@@ -27,7 +27,7 @@ To pin the first release, append `@v0.1.0` to the source URL. The plugin ID is `
 2. Enter the final HTTPS endpoint, such as `https://mcp.example.org/mcp`. Edit the suggested name if needed, then select **Make**.
 3. Open the new connection in the same project. Fill in the first header. Use **+ Add header** for each additional one.
 4. Select **Save & connect** and expand **Available tools** to see what the server returned.
-5. Enable **Code mode** in the project or session. Agents with the **Use MCP tools** permission can now call the tools in sessions directly under this project.
+5. Enable **Code mode** in the project or session. Agents with **Use MCP tools** can call the tools in this project and in subprojects that inherit the connection.
 
 Enter the full value, including the authorization scheme when required. Use only the rows your server expects.
 
@@ -37,7 +37,15 @@ Enter the full value, including the authorization scheme when required. Use only
 | `X-API-Key` | `<your-api-key>` |
 | `X-Tenant-ID` | `demo` |
 
-The plugin works independently of `mcp.json`. Its installation is shared by the Pi instance. Each connection belongs to one project.
+The plugin works independently of `mcp.json`. Its installation is shared by the Pi instance.
+
+## Project access and moves
+
+Each connection belongs to the project that currently holds it. Pi checks visibility and **Use MCP tools** for each call, including in nested subprojects at any depth. **Disable here** and **Inherit things** apply as usual.
+
+Moving a connection changes who can use its credentials. Moving it into one subproject takes access away from its parent and siblings. Moving it back up can grant access to every inheriting subproject. Check who has permission to move connections and review the destination before moving one. Only the Pi owner can edit saved headers in the project holding the connection. Keep connections in projects, including subprojects.
+
+**Upgrading from 0.1.0** activates inheritance for existing connections, including ones already moved. Review access in child projects before updating. The URL, stored headers and remote token permissions stay the same.
 
 ## Update or remove credentials
 
@@ -45,7 +53,7 @@ The plugin works independently of `mcp.json`. Its installation is shared by the 
 - **Remove a header** with **Remove**, then select **Save & refresh tools**. Use the same button to refresh the tool list after changing permissions at the server.
 - **Disconnect** clears the connection's stored headers and tools. Revoke the token at the MCP server if you need to invalidate it there.
 
-A failed connection check leaves the previous settings in place. To change the endpoint or use another project, create a new connection.
+A failed connection check leaves the previous settings in place. Create a separate connection for a different endpoint or a different set of credentials.
 
 ## Permissions and limits
 

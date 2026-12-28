@@ -89,6 +89,28 @@ try {
 		}, bg);
 	const a = await create("Consultant");
 	const b = await create("Developer");
+	const child = (parent, name) =>
+		test.host.root(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const { workspace: project } = await makeWorkspace(
+				things,
+				Project,
+				{ workspace: parent.project, name, input: { folder: process.cwd(), model: null }, by },
+				ctx,
+			);
+			const { workspace: session } = await makeWorkspace(
+				things,
+				SessionWorkspace,
+				{ workspace: project, name: "Agent", input: { model: null, location: null }, by },
+				ctx,
+			);
+			return { project, session, thing: parent.thing };
+		}, bg);
+	const change = (project, f) => as(who, async (ctx) => f(await ctx.get(Workspace, { workspace: project }), ctx));
+	const move = (from, to) =>
+		change(to.project, (ref, ctx) => ref.moveThing({ from: from.project, thing: from.thing }, ctx));
+	const show = (place, shown) =>
+		change(place.project, (ref, ctx) => ref.hideThing({ thing: place.thing, shown }, ctx));
 	console.log("OK two projects in one Pi, same folder and URL");
 	const update = (place, headers, revision = 0, user = who) =>
 		as(user, async (ctx) => {
@@ -121,27 +143,66 @@ try {
 	assert.equal((await call(a, "lookup")).content[0].text, "read:lookup");
 	assert.equal((await call(b, "publish")).content[0].text, "full:publish");
 	console.log("OK separate tool calls with two headers");
+	const nested = await child(b, "Specs");
+	const deep = await child(nested, "Docs");
+	const sibling = await child(b, "Code");
+	const expectAccess = async (place) => assert.equal((await call(place, "publish")).content[0].text, "full:publish");
+	const blocked = async (...places) => {
+		const count = requests.length;
+		for (const place of places) await assert.rejects(call(place, "publish"));
+		assert.equal(requests.length, count);
+	};
+	await expectAccess(nested);
+	await expectAccess(deep);
+	await expectAccess(sibling);
+	await assert.rejects(update(nested, headers("read"), 1));
+	await change(nested.project, (ref, ctx) => ref.setShowsThings({ shown: false }, ctx));
+	await blocked(nested, deep);
+	await change(nested.project, (ref, ctx) => ref.setShowsThings({ shown: true }, ctx));
+	await expectAccess(deep);
+	await show(nested, false);
+	await blocked(nested, deep);
+	await expectAccess(sibling);
+	await show(nested, true);
+	await expectAccess(deep);
+	console.log("OK inherited access at multiple depths, local disable and owner edits only at home");
+	await move(b, nested);
+	await expectAccess(nested);
+	await expectAccess(deep);
+	await blocked(b, sibling, { ...a, thing: b.thing });
+	await assert.rejects(update(b, headers("read"), 1));
+	await move(nested, sibling);
+	await expectAccess(sibling);
+	await blocked(b, nested, deep);
+	await move(sibling, b);
+	await expectAccess(b);
+	await expectAccess(deep);
+	await expectAccess(sibling);
+	console.log("OK moving down, across and back up changes access without re-entering credentials");
 	const h = await testHarness(test, { plugins: [root] }, bg);
 	try {
 		await as(who, async (ctx) => {
 			const pi = await (await ctx.get(Things, {})).pi({}, ctx);
 			const place = await ctx.get(Workspace, { workspace: pi });
-			await place.moveWorkspace({ workspace: h.workspace, to: a.project }, ctx);
+			await place.moveWorkspace({ workspace: h.workspace, to: deep.project }, ctx);
 		});
-		await h.held(a.thing, (held) => held.granted.has("use"), bg);
-		const code = `return await tools.mcp__${partOf("Specs", a.thing)}__lookup({});`;
+		await h.held(b.thing, (held) => held.granted.has("use"), bg);
+		const code = `return await tools.mcp__${partOf("Specs", b.thing)}__lookup({});`;
 		h.respond([
 			fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }),
 			fauxAssistantMessage([fauxText("Done.")]),
 		]);
 		assert.equal((await h.ask("Test the MCP tool.", bg)).status, "done");
 		assert.ok(!JSON.stringify([h.results(), h.sections()]).includes("fake-private-credential"));
-		assert.match(h.results()[0].text, /read:lookup/);
-		console.log("OK real Code mode call in Pi with a simulated model");
+		assert.match(h.results()[0].text, /full:lookup/);
+		console.log("OK real inherited Code mode call in Pi with a simulated model");
 	} finally {
 		await h.close(bg);
 	}
-	await update(b, headers("read"), 1);
+	await move(b, nested);
+	await update(nested, headers("read"), 1);
+	assert.equal((await call(deep, "lookup", 2)).content[0].text, "read:lookup");
+	await move(nested, b);
 	await assert.rejects(call(b, "publish", 1));
 	await assert.rejects(call(b, "publish", 2));
 	assert.equal((await call(b, "lookup", 2)).content[0].text, "read:lookup");

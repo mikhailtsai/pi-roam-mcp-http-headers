@@ -1,6 +1,6 @@
 {
 	"name": "@mikhailtsai/pi-roam-mcp-http-headers",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Connect Pi Roam projects to MCP servers with custom HTTP headers stored in Pi Secrets.",
 	"license": "MIT",
 	"repository": "github:mikhailtsai/pi-roam-mcp-http-headers",

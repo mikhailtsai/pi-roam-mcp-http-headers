@@ -22,7 +22,8 @@ export const messages = headersPlugin.messages({
 		edit: "Manage headers",
 		failure: "Could not connect. Check the HTTPS URL and headers. Any previous connection is unchanged.",
 		unavailable: "MCP request failed. Check the connection and permissions.",
-		denied: "Only the Pi owner can configure this connection, in its original project.",
+		denied:
+			"Check the connection’s current project, inheritance and permissions. Only the Pi owner can edit it there.",
 		stale: "This connection changed. Reopen it and try again.",
 	},
 });
