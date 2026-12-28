@@ -1,0 +1,37 @@
+{
+	"name": "@mikhailtsai/pi-roam-mcp-http-headers",
+	"version": "0.1.0",
+	"description": "Connect Pi Roam projects to MCP servers with custom HTTP headers stored in Pi Secrets.",
+	"license": "MIT",
+	"repository": "github:mikhailtsai/pi-roam-mcp-http-headers",
+	"keywords": [
+		"pi-roam-plugin",
+		"pi-roam",
+		"mcp",
+		"http-headers"
+	],
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts"
+	},
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.5",
+		"@earendil-works/pi-roam": "1.12.0",
+		"@types/node": "22.19.19",
+		"playwright": "1.66.1",
+		"typescript": "7.1.1-rc"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
+		"test": "node --test test/*.test.ts",
+		"test:integration": "bash test/integration.sh",
+		"test:web": "TEST_WEB=1 bash test/integration.sh"
+	}
+}

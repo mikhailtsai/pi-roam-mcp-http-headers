@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "mikhailtsai.mcp.headers",
+	"version": "0.1.0",
+	"title": "MCP via HTTP Headers",
+	"description": "Connect Pi Roam projects to MCP servers with custom HTTP headers stored in Pi Secrets.",
+	"icon": "lan",
+	"requires": ["pi.coding", "pi.harness", "pi.secrets"]
+}
